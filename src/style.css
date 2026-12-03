@@ -236,3 +236,24 @@ body.scrolled .foot { padding-bottom: 110px; }
 .ig { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; font-size: 14px; font-weight: 600; color: #e6d6c5; }
 .ig svg { font-size: 17px; color: var(--gold); }
 body.ready .ig { transition-delay: 2.15s; }
+
+.status { margin: 14px auto 0; display: inline-flex; align-items: center; gap: 9px; font-size: 14px; font-weight: 650; color: #f3e3cf; }
+.status i { width: 9px; height: 9px; border-radius: 50%; background: #c0261d; box-shadow: 0 0 0 4px rgba(192, 38, 29, 0.2); }
+.status i.on { background: #4cd07d; box-shadow: 0 0 0 4px rgba(76, 208, 125, 0.18); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(76, 208, 125, 0.05); } }
+.intro-copy { display: flex; flex-direction: column; align-items: center; }
+.addr { display: inline-flex; align-items: center; gap: 7px; margin-top: 18px; font-size: 14px; font-weight: 600; color: #e6d6c5; text-decoration: underline; text-decoration-color: rgba(231, 189, 106, 0.4); text-underline-offset: 4px; }
+.addr svg { font-size: 17px; color: var(--gold); }
+.ig { margin-top: 8px; }
+body.ready .addr { transition-delay: 2.1s; }
+.hours { margin-bottom: 24px; font-size: 14.5px; color: #e6d6c5; line-height: 1.7; }
+.hours .off { color: var(--muted); }
+.foot-addr { display: inline-flex; flex-direction: column; gap: 4px; margin-bottom: 26px; font-size: 14.5px; color: #e6d6c5; }
+.foot-addr span { font-weight: 700; color: var(--gold); }
+@media (max-width: 860px) {
+  .intro .lead { display: none; }
+  .intro .ig { display: none; }
+  .intro .addr { font-size: 13.5px; }
+  .intro .today { font-size: 13px; padding: 7px 14px; }
+  .intro .cta { margin-top: 16px; }
+}

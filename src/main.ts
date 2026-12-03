@@ -15,7 +15,8 @@ import { medallion, coffeeCup, beerMug, bokeh } from './objects'
 type Item = { nome: string; precos?: (number | null)[]; desc?: string; dia?: string; esgotado?: boolean }
 type Secao = { titulo: string; grupo: string; nota?: string; colunas?: string[]; itens: Item[] }
 type Cardapio = {
-  restaurante: { nome: string; subtitulo: string; telefone: string; telefoneLink: string; instagram?: string; cartoes?: string[]; avisos?: string[] }
+  restaurante: { nome: string; subtitulo: string; telefone: string; telefoneLink: string; instagram?: string; cartoes?: string[]; avisos?: string[]
+    endereco?: string; mapa?: string; horarios?: { texto: string; dias: number[]; abre: string; fecha: string }[] }
   notasDoDia?: Record<string, string>
   secoes: Secao[]
 }
@@ -40,6 +41,27 @@ const isMobile = () => innerWidth <= 860
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())
 const isToday = (dia: string) => norm(dia).includes(norm(weekday).replace('-feira', ''))
+
+/* ============================== aberto agora? ============================== */
+function openStatus() {
+  const hs = R.horarios
+  if (!hs?.length) return null
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((p) => [p.type, p.value]))
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday)
+  const now = +parts.hour * 60 + +parts.minute
+  const mins = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+  const hh = (t: string) => { const [h, m] = t.split(':').map(Number); return h + 'h' + (m ? String(m).padStart(2, '0') : '') }
+  const today = hs.find((h) => h.dias.includes(day))
+  if (today && now >= mins(today.abre) && now < mins(today.fecha)) return { open: true, text: `Aberto agora · fecha às ${hh(today.fecha)}` }
+  if (today && now < mins(today.abre)) return { open: false, text: `Fechado agora · abre hoje às ${hh(today.abre)}` }
+  const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+  for (let k = 1; k <= 7; k++) {
+    const d = (day + k) % 7
+    const h = hs.find((x) => x.dias.includes(d))
+    if (h) return { open: false, text: `Fechado agora · abre ${k === 1 ? 'amanhã' : DIAS[d]} às ${hh(h.abre)}` }
+  }
+  return null
+}
 
 /* ============================== cardápio (HTML) ============================== */
 function priceCells(s: Secao, it: Item) {
@@ -92,6 +114,18 @@ function renderIntro() {
   $('phone').textContent = R.telefone
   $<HTMLAnchorElement>('callBtn').href = 'tel:' + R.telefoneLink
   $<HTMLAnchorElement>('dockCall').href = 'tel:' + R.telefoneLink
+  const st = openStatus()
+  if (st) {
+    const el = $('status')
+    el.innerHTML = `<i class="${st.open ? 'on' : ''}"></i>${esc(st.text)}`
+    el.hidden = false
+  }
+  if (R.endereco) {
+    const a = $<HTMLAnchorElement>('addr')
+    a.href = R.mapa || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(R.endereco)
+    a.querySelector('span')!.textContent = R.endereco.replace(/,\s*São Paulo$/, '')
+    a.hidden = false
+  }
   if (R.instagram) {
     const ig = $<HTMLAnchorElement>('igLink')
     ig.href = 'https://instagram.com/' + R.instagram
@@ -114,6 +148,8 @@ function renderFooter(logoUrl: string) {
   const ig = R.instagram ? `<a class="btn btn-line" href="https://instagram.com/${esc(R.instagram)}" target="_blank" rel="noopener">@${esc(R.instagram)}</a>` : ''
   $('foot').innerHTML = `<img src="${logoUrl}" alt="${esc(R.nome)}">
     <div class="links"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Delivery ${esc(R.telefone)}</a>${ig}</div>
+    ${R.horarios?.length ? `<h4>Horário</h4><div class="hours">${R.horarios.map((h) => `<p>${esc(h.texto)}</p>`).join('')}<p class="off">Domingo fechado</p></div>` : ''}
+    ${R.endereco ? `<h4>Endereço</h4><a class="foot-addr" href="${esc(R.mapa || '')}" target="_blank" rel="noopener">${esc(R.endereco)}<span>Como chegar ›</span></a>` : ''}
     ${R.cartoes?.length ? `<h4>Aceitamos</h4><div class="chips">${R.cartoes.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
     ${(R.avisos ?? []).map((a) => `<p class="warn">${esc(a)}</p>`).join('')}`
 }
@@ -360,7 +396,7 @@ function build3D(faceCanvas: HTMLCanvasElement) {
 /* ---------- poses da câmera ---------- */
 function introPose(): Pose {
   const m = isMobile()
-  return { pos: V(0, 1.75, m ? 10.5 : 6.9), look: V(0, m ? 0.15 : 0.95, 0) }
+  return { pos: V(0, 1.75, m ? 11.2 : 8.4), look: V(0, m ? -0.65 : 0.35, 0) }
 }
 function heroPose(s: Station): Pose {
   const { c, r } = s

@@ -7,6 +7,8 @@
   Cada item tem:   nome, precos (em reais, na ordem das colunas; null = não tem),
                    desc (opcional), dia (só em "Pratos do dia"),
                    esgotado: true (opcional, para esconder o preço e marcar como esgotado).
+
+  Horários: "dias" usa 0 = domingo, 1 = segunda … 6 = sábado; dia que não aparece = fechado.
 */
 window.CARDAPIO = {
   "restaurante": {
@@ -15,6 +17,12 @@ window.CARDAPIO = {
     "telefone": "(11) 2673-6747",
     "telefoneLink": "+551126736747",
     "instagram": "oboemio_tatuape_oficial",
+    "endereco": "Rua Francisco Marengo, 1617 · Tatuapé, São Paulo",
+    "mapa": "https://www.google.com/maps/search/?api=1&query=Rua+Francisco+Marengo,+1617,+Tatuap%C3%A9,+S%C3%A3o+Paulo",
+    "horarios": [
+      { "texto": "Segunda a sexta, 7h às 22h", "dias": [1, 2, 3, 4, 5], "abre": "07:00", "fecha": "22:00" },
+      { "texto": "Sábado até às 18h", "dias": [6], "abre": "07:00", "fecha": "18:00" }
+    ],
     "cartoes": [
       "Visa",
       "Mastercard",
