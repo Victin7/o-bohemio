@@ -92,6 +92,12 @@ function renderIntro() {
   $('phone').textContent = R.telefone
   $<HTMLAnchorElement>('callBtn').href = 'tel:' + R.telefoneLink
   $<HTMLAnchorElement>('dockCall').href = 'tel:' + R.telefoneLink
+  if (R.instagram) {
+    const ig = $<HTMLAnchorElement>('igLink')
+    ig.href = 'https://instagram.com/' + R.instagram
+    ig.querySelector('span')!.textContent = '@' + R.instagram
+    ig.hidden = false
+  }
   // Prato do dia de hoje
   const pd = data.secoes.find((s) => norm(s.titulo).includes('prato do dia') || norm(s.titulo).includes('pratos do dia'))
   const hoje = pd?.itens.filter((it) => it.dia && isToday(it.dia)) ?? []

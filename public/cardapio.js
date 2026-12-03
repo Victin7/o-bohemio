@@ -14,7 +14,7 @@ window.CARDAPIO = {
     "subtitulo": "Bar e Restaurante",
     "telefone": "(11) 2673-6747",
     "telefoneLink": "+551126736747",
-    "instagram": "obohemio",
+    "instagram": "oboemio_tatuape_oficial",
     "cartoes": [
       "Visa",
       "Mastercard",

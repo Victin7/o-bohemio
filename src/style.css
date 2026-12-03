@@ -233,3 +233,6 @@ body.scrolled .foot { padding-bottom: 110px; }
 .search-box, .filters, .count { flex: none; }
 .results { flex: 1; min-height: 0; padding-bottom: 20px; }
 .search-box input::-webkit-search-cancel-button { display: none; }
+.ig { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; font-size: 14px; font-weight: 600; color: #e6d6c5; }
+.ig svg { font-size: 17px; color: var(--gold); }
+body.ready .ig { transition-delay: 2.15s; }
