@@ -58,7 +58,26 @@
       <input id="q" type="search" placeholder="Buscar prato, bebida…" autocomplete="off" aria-label="Buscar no cardápio">
       <button class="close" id="searchClose" aria-label="Fechar busca">×</button>
     </div>
+    <div class="filters" id="filters" role="group" aria-label="Filtros"></div>
+    <p class="count" id="count"></p>
     <ul class="results" id="results"></ul>
+  </div>
+
+  <div class="subnav" id="subnav" aria-label="Seções desta parte do cardápio"></div>
+
+  <nav class="dock" id="dock" aria-label="Atalhos">
+    <button id="menuBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>Cardápio</button>
+    <button id="searchBtn2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.05l4.25 4.24-1.42 1.42-4.24-4.25A7.5 7.5 0 1 1 10.5 3zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z"/></svg>Buscar</button>
+    <a id="dockCall" class="call" href="tel:+551126736747"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>Pedir</a>
+  </nav>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-bg" data-close></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Índice do cardápio">
+      <div class="grab" data-close></div>
+      <div class="sheet-head"><h2>Cardápio</h2><button class="close" data-close aria-label="Fechar">×</button></div>
+      <div class="sheet-body" id="sheetBody"></div>
+    </div>
   </div>
 
   <script src="/cardapio.js"></script>

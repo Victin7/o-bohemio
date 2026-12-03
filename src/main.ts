@@ -91,6 +91,7 @@ function renderMenu() {
 function renderIntro() {
   $('phone').textContent = R.telefone
   $<HTMLAnchorElement>('callBtn').href = 'tel:' + R.telefoneLink
+  $<HTMLAnchorElement>('dockCall').href = 'tel:' + R.telefoneLink
   // Prato do dia de hoje
   const pd = data.secoes.find((s) => norm(s.titulo).includes('prato do dia') || norm(s.titulo).includes('pratos do dia'))
   const hoje = pd?.itens.filter((it) => it.dia && isToday(it.dia)) ?? []
@@ -99,7 +100,7 @@ function renderIntro() {
     el.innerHTML = `<b>Hoje</b> ${hoje.map((h) => esc(h.nome)).join(' · ')}`
     el.hidden = false
     el.style.cursor = 'pointer'
-    el.onclick = () => document.getElementById('s-' + slug(pd.titulo))?.scrollIntoView({ behavior: 'smooth' })
+    el.onclick = () => openSearch({ quick: 'hoje' })
   }
 }
 
@@ -111,42 +112,170 @@ function renderFooter(logoUrl: string) {
     ${(R.avisos ?? []).map((a) => `<p class="warn">${esc(a)}</p>`).join('')}`
 }
 
-/* ============================== busca ============================== */
+/* ============================== navegação e busca ============================== */
+const SHORT: Record<string, string> = { 'Cafés e lanches': 'Cafés', Pratos: 'Pratos', 'Porções e lanches': 'Porções', Sobremesas: 'Sobremesas', Bebidas: 'Bebidas' }
+const minPrice = (it: Item) => { const ps = (it.precos ?? []).filter((v): v is number => v != null); return ps.length ? Math.min(...ps) : null }
+
+/** Rola até um elemento, já revelando o card para não esperar a animação. */
+function goTo(el: Element | null, block: ScrollLogicalPosition = 'start') {
+  if (!el) return
+  el.closest('.card')?.classList.add('in')
+  el.classList.contains('card') && el.classList.add('in')
+  el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block })
+}
+function flash(el: Element | null) {
+  if (!el) return
+  el.classList.remove('flash'); void (el as HTMLElement).offsetWidth; el.classList.add('flash')
+}
+
+type Quick = 'hoje' | 'barato' | 'dividir' | null
+let openSearch: (opts?: { group?: string; quick?: Quick }) => void = () => {}
+
 function setupSearch() {
   const box = $('search')
   const q = $<HTMLInputElement>('q')
   const out = $('results')
+  const count = $('count')
+  const filters = $('filters')
   const all = data.secoes.flatMap((s, si) => s.itens.map((it, ii) => ({ s, it, id: `i-${si}-${ii}`, key: norm(it.nome + ' ' + (it.desc ?? '') + ' ' + s.titulo) })))
+  let group: string | null = null
+  let quick: Quick = null
+  const QUICK: { id: Exclude<Quick, null>; label: string; test: (h: (typeof all)[number]) => boolean }[] = [
+    { id: 'hoje', label: '★ Prato de hoje', test: (h) => !!h.it.dia && isToday(h.it.dia) },
+    { id: 'barato', label: 'Até R$ 25', test: (h) => { const m = minPrice(h.it); return m != null && m <= 25 && !h.it.esgotado } },
+    { id: 'dividir', label: 'Pra dividir', test: (h) => h.s.grupo === 'Porções e lanches' || !!h.s.colunas?.some((c) => /2 pessoas|inteira/i.test(c)) },
+  ]
+  const drawFilters = () => {
+    filters.innerHTML =
+      `<button data-g="" class="${group ? '' : 'on'}">Tudo</button>` +
+      CHAPTERS.map((c) => `<button data-g="${esc(c.grupo)}" class="${group === c.grupo ? 'on' : ''}">${esc(SHORT[c.grupo] ?? c.grupo)}</button>`).join('') +
+      '<span class="sep"></span>' +
+      QUICK.map((f) => `<button data-q="${f.id}" class="${quick === f.id ? 'on' : ''}">${f.label}</button>`).join('')
+  }
   const hl = (text: string, k: string) => {
     const i = norm(text).indexOf(k)
     return i < 0 || !k ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + k.length)) + '</mark>' + esc(text.slice(i + k.length))
   }
   const run = () => {
+    drawFilters()
     const k = norm(q.value.trim())
-    if (!k) { out.innerHTML = ''; return }
-    const hits = all.filter((h) => h.key.includes(k)).slice(0, 60)
-    out.innerHTML = hits.length
-      ? hits.map((h) => {
-          const ps = (h.it.precos ?? []).filter((v): v is number => v != null)
-          return `<li><button data-id="${h.id}"><span class="r-name">${hl(h.it.nome, k)}<span class="r-sec">${esc(h.s.titulo)}</span></span><span class="r-price">${h.it.esgotado ? '—' : ps.length ? 'R$ ' + money(Math.min(...ps)) : ''}</span></button></li>`
-        }).join('')
-      : '<li class="empty">Nada encontrado. Tente outro nome.</li>'
+    if (!k && !group && !quick) {
+      out.innerHTML = ''
+      count.textContent = 'Digite um nome ou toque num filtro acima.'
+      return
+    }
+    const qf = QUICK.find((f) => f.id === quick)
+    const hits = all.filter((h) => (!k || h.key.includes(k)) && (!group || h.s.grupo === group) && (!qf || qf.test(h)))
+    count.textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'item' : 'itens'}` : ''
+    let html = ''
+    let last = ''
+    hits.forEach((h) => {
+      if (h.s.titulo !== last) { html += `<li class="r-head">${esc(h.s.titulo)}</li>`; last = h.s.titulo }
+      const n = h.s.colunas?.length ?? 1
+      const ps = h.it.precos ?? []
+      let price = ''
+      if (h.it.esgotado) price = 'esgotado'
+      else if (n > 1 && ps.filter((v) => v != null).length > 1)
+        price = ps.map((v, i) => (v == null ? '' : `R$ ${money(v)}<span>${esc(h.s.colunas![i])}</span>`)).join('')
+      else { const m = minPrice(h.it); price = m == null ? '' : 'R$ ' + money(m) }
+      html += `<li><button data-id="${h.id}"><span class="r-name">${hl(h.it.nome, k)}${h.it.dia ? `<span class="r-sec">${esc(h.it.dia)}</span>` : h.it.desc ? `<span class="r-sec">${esc(h.it.desc)}</span>` : ''}</span><span class="r-price r-prices">${price}</span></button></li>`
+    })
+    out.innerHTML = html || '<li class="empty">Nada encontrado. Tente outro nome ou tire um filtro.</li>'
   }
-  const open = () => { box.hidden = false; q.value = ''; out.innerHTML = ''; setTimeout(() => q.focus(), 30) }
-  const close = () => { box.hidden = true }
-  $('searchBtn').onclick = open
+  openSearch = (opts = {}) => {
+    group = opts.group ?? null
+    quick = opts.quick ?? null
+    box.hidden = false
+    q.value = ''
+    document.body.style.overflow = 'hidden'
+    run()
+    if (!opts.group && !opts.quick && matchMedia('(pointer: fine)').matches) setTimeout(() => q.focus(), 30)
+  }
+  const close = () => { box.hidden = true; document.body.style.overflow = '' }
+  $('searchBtn').onclick = () => openSearch()
+  $('searchBtn2').onclick = () => openSearch()
   $('searchClose').onclick = close
   q.oninput = run
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
+  filters.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest('button')
+    if (!b) return
+    if (b.dataset.g !== undefined) group = b.dataset.g || null
+    if (b.dataset.q) quick = quick === b.dataset.q ? null : (b.dataset.q as Quick)
+    run()
+  }
   out.onclick = (e) => {
     const b = (e.target as HTMLElement).closest('button')
     if (!b) return
     close()
     const el = document.getElementById(b.dataset.id!)
-    if (!el) return
-    el.closest('.card')?.classList.add('in')
-    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
-    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash')
+    goTo(el, 'center')
+    flash(el)
+  }
+}
+
+/* ---------- índice que sobe de baixo ---------- */
+function setupSheet() {
+  const sheet = $('sheet')
+  const body = $('sheetBody')
+  const pd = data.secoes.find((s) => /pratos? do dia/.test(norm(s.titulo)))
+  const hoje = pd?.itens.filter((it) => it.dia && isToday(it.dia)) ?? []
+  body.innerHTML =
+    (hoje.length ? `<button class="sheet-today" data-today><b>Hoje</b><span>${hoje.map((h) => esc(h.nome)).join(' · ')}</span>›</button>` : '') +
+    CHAPTERS.map((ch, ci) => {
+      const secs = data.secoes.filter((s) => s.grupo === ch.grupo)
+      const total = secs.reduce((n, s) => n + s.itens.length, 0)
+      return `<div class="sheet-group"><h3>${String(ci + 1).padStart(2, '0')} · ${esc(ch.titulo)} <i>${total} itens</i></h3><div class="sheet-grid">${secs
+        .map((s) => `<button data-s="s-${slug(s.titulo)}">${esc(s.titulo)}<small>${s.itens.length} ${s.itens.length === 1 ? 'item' : 'itens'}</small></button>`)
+        .join('')}</div></div>`
+    }).join('')
+  const close = () => { sheet.hidden = true; document.body.style.overflow = '' }
+  $('menuBtn').onclick = () => { sheet.hidden = false; document.body.style.overflow = 'hidden'; body.scrollTop = 0 }
+  sheet.onclick = (e) => {
+    const t = e.target as HTMLElement
+    if (t.closest('[data-close]')) return close()
+    const b = t.closest('button')
+    if (!b) return
+    if (b.dataset.today !== undefined) { close(); openSearch({ quick: 'hoje' }); return }
+    if (b.dataset.s) { close(); goTo(document.getElementById(b.dataset.s)) }
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
+}
+
+/* ---------- seções da parte atual, acompanhando a rolagem ---------- */
+function setupSubnav() {
+  const nav = $('subnav')
+  const lists = [...document.querySelectorAll<HTMLElement>('.list')]
+  let shown = -1
+  let activeId = ''
+  nav.onclick = (e) => {
+    const a = (e.target as HTMLElement).closest('a')
+    if (!a) return
+    e.preventDefault()
+    goTo(document.getElementById(a.dataset.s!))
+  }
+  return () => {
+    const line = 130
+    const li = lists.findIndex((l) => { const r = l.getBoundingClientRect(); return r.top < line && r.bottom > line + 40 })
+    document.body.classList.toggle('inlist', li >= 0)
+    if (li < 0) return
+    if (li !== shown) {
+      shown = li
+      activeId = ''
+      nav.innerHTML = [...lists[li].querySelectorAll<HTMLElement>('.card')]
+        .map((c) => `<a href="#${c.id}" data-s="${c.id}">${esc(c.querySelector('h3')!.textContent!)}</a>`).join('')
+    }
+    const cards = [...lists[li].querySelectorAll<HTMLElement>('.card')]
+    let cur = cards[0]
+    cards.forEach((c) => { if (c.getBoundingClientRect().top < line + 30) cur = c })
+    if (cur && cur.id !== activeId) {
+      activeId = cur.id
+      nav.querySelectorAll('a').forEach((a) => {
+        const on = a.dataset.s === activeId
+        a.classList.toggle('on', on)
+        if (on) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' })
+      })
+    }
   }
 }
 
@@ -284,6 +413,8 @@ async function main() {
   renderMenu()
   renderIntro()
   setupSearch()
+  setupSheet()
+  const subnav = setupSubnav()
 
   await Promise.race([loadLogoFonts().then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 2500))])
   const miniUrl = drawLogo(128).toDataURL()
@@ -304,7 +435,9 @@ async function main() {
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>('#tabs a')]
   const chapters = CHAPTERS.map((ch) => document.getElementById(slug(ch.grupo))!)
   let lastActive = -1
+  let ticking = false
   const onScroll = () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; subnav() }) }
     document.body.classList.toggle('scrolled', scrollY > innerHeight * 0.6)
     let a = -1
     chapters.forEach((c, i) => { if (c.offsetTop - innerHeight * 0.4 <= scrollY) a = i })
