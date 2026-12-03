@@ -1,0 +1,7 @@
+<!doctype html><html><body style="margin:0;background:#4a1810;display:flex;gap:10px">
+<script type="module">
+import '@fontsource/bungee'; import '@fontsource/kanit/900-italic.css';
+import { drawLogo, loadLogoFonts } from '../src/logo.ts'
+await loadLogoFonts()
+document.body.append(drawLogo(600), drawLogo(600,{face:true})); window.done=1
+</script></body></html>

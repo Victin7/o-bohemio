@@ -1,22 +1,26 @@
-# O Bohemio · Cardápio digital
+# O Bohemio · Cardápio digital 3D
 
-Site estático do cardápio do **O Bohemio Bar e Restaurante**. Sem banco de dados: publicado na Vercel direto deste repositório.
+Site do cardápio do **O Bohemio Bar e Restaurante**: abertura com o logo em medalhão 3D,
+capítulos cinematográficos (Cafés & lanches, Pratos, Porções & lanches, Sobremesas, Bebidas)
+com objetos 3D em three.js e o cardápio completo em cards. Sem banco de dados: só GitHub + Vercel.
 
-## Como alterar o cardápio
+## Mudar itens e preços
+Edite **`public/cardapio.js`** (o próprio arquivo explica o formato) e salve no GitHub.
+A Vercel publica a nova versão sozinha em ~1 minuto.
 
-Tudo fica em [`assets/cardapio.js`](assets/cardapio.js):
-
-- **Preço:** troque o número em `precos` (em reais, ex.: `38` ou `14.5`).
-- **Esgotado:** adicione `"esgotado": true` no item.
-- **Novo item:** copie um item existente e mude `nome`, `precos` e `desc`.
-- **Telefone, Instagram e cartões:** no bloco `restaurante`, no topo do arquivo.
-
-Salvou no GitHub, a Vercel publica a nova versão em menos de 1 minuto.
+## Rodar localmente
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # gera dist/
+```
 
 ## Estrutura
+- `index.html` — página
+- `src/main.ts` — cena 3D, câmera guiada pela rolagem, cardápio, busca
+- `src/logo.ts` — logo redesenhado em vetor (canvas)
+- `src/objects.ts` — medalhão, xícara, caneca de chopp, partículas
+- `src/engine.ts` — pratos 3D procedurais
+- `public/cardapio.js` — dados do cardápio
 
-- `index.html`: página
-- `assets/style.css`: visual (cores e fontes do cardápio impresso)
-- `assets/app.js`: busca, abas e prato do dia
-- `assets/cardapio.js`: itens e preços
-- `assets/logo.webp`: logo
+Na Vercel: framework **Vite**, build `npm run build`, saída `dist`.
