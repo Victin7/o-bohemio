@@ -18,7 +18,7 @@ npm run build    # gera dist/
 ## Estrutura
 - `index.html` — página
 - `src/main.ts` — cena 3D, câmera guiada pela rolagem, cardápio, busca
-- `src/logo.ts` — logo redesenhado em vetor (canvas)
+- `public/logo.png` — logo oficial (fundo transparente); `logo-1024.webp`/`logo-320.webp` são as versões usadas no site
 - `src/objects.ts` — medalhão, xícara, caneca de chopp, partículas
 - `src/engine.ts` — pratos 3D procedurais
 - `public/cardapio.js` — dados do cardápio

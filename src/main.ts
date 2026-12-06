@@ -1,14 +1,11 @@
 import '@fontsource/bebas-neue'
 import '@fontsource/kaushan-script'
 import '@fontsource-variable/manrope'
-import '@fontsource/bungee'
-import '@fontsource/kanit/900-italic.css'
 import './style.css'
 import * as THREE from 'three'
 import { buildScene, stage, newRenderer, frameFor } from './engine'
 import { parseScene } from './types'
 import scenesRaw from './scenes.json'
-import { drawLogo, loadLogoFonts } from './logo'
 import { medallion, coffeeCup, beerMug, bokeh, halo } from './objects'
 
 /* ============================== dados ============================== */
@@ -186,7 +183,7 @@ function renderPratoDoDia() {
         })
         .join('')}</ul>
       ${note ? `<p class="pdd-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 9.2 8.6 2 9.2l5.5 4.7L5.8 21 12 17.3 18.2 21l-1.7-7.1L22 9.2l-7.2-.6z"/></svg>${esc(note)}</p>` : ''}
-      <div class="pdd-cta"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Pedir no delivery</a><a class="btn btn-line" href="#s-${slug(pd.titulo)}">Ver a semana toda</a></div>
+      <div class="pdd-cta"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Reservar mesa</a><a class="btn btn-line" href="#s-${slug(pd.titulo)}">Ver a semana toda</a></div>
     </div>`
   }
   draw()
@@ -201,7 +198,8 @@ function renderPratoDoDia() {
 function renderFooter(logoUrl: string) {
   const ig = R.instagram ? `<a class="btn btn-line" href="https://instagram.com/${esc(R.instagram)}" target="_blank" rel="noopener">@${esc(R.instagram)}</a>` : ''
   $('foot').innerHTML = `<img src="${logoUrl}" alt="${esc(R.nome)}">
-    <div class="links"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Delivery ${esc(R.telefone)}</a>${ig}</div>
+    <div class="links"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Reservas ${esc(R.telefone)}</a>${ig}</div>
+    <p class="resv">Reservas pelo telefone. Não fazemos delivery.</p>
     ${R.horarios?.length ? `<h4>Horário</h4><div class="hours">${R.horarios.map((h) => `<p>${esc(h.texto)}</p>`).join('')}<p class="off">Domingo fechado</p></div>` : ''}
     ${R.endereco ? `<h4>Endereço</h4><a class="foot-addr" href="${esc(R.mapa || '')}" target="_blank" rel="noopener">${esc(R.endereco)}<span>Como chegar ›</span></a>` : ''}
     ${R.cartoes?.length ? `<h4>Aceitamos</h4><div class="chips">${R.cartoes.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
@@ -525,17 +523,32 @@ async function main() {
   setupSheet()
   const subnav = setupSubnav()
 
-  await Promise.race([loadLogoFonts().then(() => document.fonts.ready), new Promise((r) => setTimeout(r, 2500))])
-  const miniUrl = drawLogo(128).toDataURL()
+  const LOGO = '/logo-1024.webp'
+  const LOGO_SM = '/logo-320.webp'
+  const logoImg = await new Promise<HTMLImageElement | null>((res) => {
+    const im = new Image()
+    im.onload = () => res(im)
+    im.onerror = () => res(null)
+    im.src = LOGO
+  })
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))])
+  const miniUrl = LOGO_SM
   $<HTMLImageElement>('miniLogo').src = miniUrl
   const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-  if (fav) fav.href = drawLogo(64).toDataURL()
-  renderFooter(drawLogo(360).toDataURL())
+  if (fav) fav.href = '/favicon.png'
+  renderFooter(LOGO_SM)
 
-  const s3 = build3D(drawLogo(1024, { face: true }))
+  // Face do medalhão: o logo oficial sobre um disco preto
+  const face = document.createElement('canvas')
+  face.width = face.height = 1024
+  const fg = face.getContext('2d')!
+  fg.fillStyle = '#0a0605'
+  fg.beginPath(); fg.arc(512, 512, 512, 0, Math.PI * 2); fg.fill()
+  if (logoImg) fg.drawImage(logoImg, 0, 0, 1024, 1024)
+  const s3 = logoImg ? build3D(face) : null
   if (!s3) {
     document.body.classList.add('no3d')
-    $<HTMLImageElement>('logo2d').src = drawLogo(720).toDataURL()
+    $<HTMLImageElement>('logo2d').src = LOGO
   }
   setupReveal()
   requestAnimationFrame(() => document.body.classList.add('ready'))

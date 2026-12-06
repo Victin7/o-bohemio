@@ -315,3 +315,4 @@ body.ready .addr { transition-delay: 2.1s; }
 /* aviso "Hoje" na abertura mais chamativo */
 .today { border-color: rgba(231, 189, 106, 0.5); background: linear-gradient(135deg, rgba(192, 38, 29, 0.55), rgba(20, 10, 7, 0.7)); box-shadow: 0 8px 26px rgba(192, 38, 29, 0.3); }
 .today b { color: #fff; background: var(--red); padding: 1px 9px; border-radius: 999px; }
+.foot .resv { font-size: 13px; color: var(--muted); margin: -12px 0 24px; }
