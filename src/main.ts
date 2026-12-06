@@ -195,14 +195,43 @@ function renderPratoDoDia() {
   }
 }
 
+const VOUCHER = /ticket|sodexo|pluxee|vr|alelo|ben |vale/i
+const ICON = {
+  clock: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/>',
+  pin: '<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>',
+  card: '<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16zm0-10H4V6h16z"/>',
+  meal: '<path d="M11 9H9V2H7v7H5V2H3v7a4 4 0 0 0 3 3.9V22h2v-9.1A4 4 0 0 0 11 9V2H9zm5-3v8h2.5v8H21V2a5 5 0 0 0-5 4z"/>',
+  phone: '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>',
+}
+const svg = (k: keyof typeof ICON) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`
+
 function renderFooter(logoUrl: string) {
   const ig = R.instagram ? `<a class="btn btn-line" href="https://instagram.com/${esc(R.instagram)}" target="_blank" rel="noopener">@${esc(R.instagram)}</a>` : ''
-  $('foot').innerHTML = `<img src="${logoUrl}" alt="${esc(R.nome)}">
-    <div class="links"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Reservas ${esc(R.telefone)}</a>${ig}</div>
-    <p class="resv">Reservas pelo telefone. Não fazemos delivery.</p>
-    ${R.horarios?.length ? `<h4>Horário</h4><div class="hours">${R.horarios.map((h) => `<p>${esc(h.texto)}</p>`).join('')}<p class="off">Domingo fechado</p></div>` : ''}
-    ${R.endereco ? `<h4>Endereço</h4><a class="foot-addr" href="${esc(R.mapa || '')}" target="_blank" rel="noopener">${esc(R.endereco)}<span>Como chegar ›</span></a>` : ''}
-    ${R.cartoes?.length ? `<h4>Aceitamos</h4><div class="chips">${R.cartoes.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
+  const cards = (R.cartoes ?? []).filter((c) => !VOUCHER.test(c))
+  const vouchers = (R.cartoes ?? []).filter((c) => VOUCHER.test(c))
+  const st = openStatus()
+  const tiles: string[] = []
+  if (R.horarios?.length)
+    tiles.push(`<article class="tile"><div class="tile-ic">${svg('clock')}</div><h4>Horário</h4>
+      ${st ? `<p class="tile-status"><i class="${st.open ? 'on' : ''}"></i>${esc(st.text)}</p>` : ''}
+      <ul class="hours">${R.horarios.map((h) => `<li>${esc(h.texto)}</li>`).join('')}<li class="off">Domingo fechado</li></ul></article>`)
+  if (R.cartoes?.length)
+    tiles.push(`<article class="tile tile-pay"><div class="tile-ic">${svg('card')}</div><h4>Pagamento</h4>
+      ${cards.length ? `<p class="pay-label">${svg('card')}Crédito e débito</p><div class="pay">${cards.map((c) => `<span class="paycard">${esc(c)}</span>`).join('')}</div>` : ''}
+      ${vouchers.length ? `<p class="pay-label">${svg('meal')}Vale-refeição</p><div class="pay">${vouchers.map((c) => `<span class="paycard vr">${esc(c)}</span>`).join('')}</div>` : ''}
+    </article>`)
+  if (R.endereco)
+    tiles.push(`<a class="tile tile-addr" href="${esc(R.mapa || '')}" target="_blank" rel="noopener"><div class="tile-ic">${svg('pin')}</div><h4>Endereço</h4>
+      <p>${esc(R.endereco)}</p><span class="tile-go">Como chegar ›</span></a>`)
+  tiles.push(`<a class="tile tile-resv" href="tel:${esc(R.telefoneLink)}"><div class="tile-ic">${svg('phone')}</div><h4>Reservas</h4>
+    <p class="big">${esc(R.telefone)}</p><p>Reservas pelo telefone. Não fazemos delivery.</p><span class="tile-go">Ligar agora ›</span></a>`)
+
+  $('foot').innerHTML = `<section class="info" id="info" aria-label="Informações da casa">
+      <p class="info-kicker">Informações da casa</p>
+      <div class="tiles">${tiles.join('')}</div>
+    </section>
+    <img class="foot-logo" src="${logoUrl}" alt="${esc(R.nome)}">
+    <div class="links">${ig}</div>
     ${(R.avisos ?? []).map((a) => `<p class="warn">${esc(a)}</p>`).join('')}`
 }
 
@@ -314,6 +343,7 @@ function setupSheet() {
   const body = $('sheetBody')
   const pd = data.secoes.find((s) => /pratos? do dia/.test(norm(s.titulo)))
   const hoje = pd?.itens.filter((it) => it.dia && isToday(it.dia)) ?? []
+  const payShort = R.cartoes?.length ? `<button class="sheet-info" data-info>${svg('card')}<span><b>Pagamento, horário e endereço</b><small>${esc(R.cartoes.slice(0, 4).join(', '))}${R.cartoes.length > 4 ? '…' : ''}</small></span>›</button>` : ''
   body.innerHTML =
     (hoje.length ? `<button class="sheet-today" data-today><b>Hoje</b><span>${hoje.map((h) => esc(h.nome)).join(' · ')}</span>›</button>` : '') +
     CHAPTERS.map((ch, ci) => {
@@ -322,7 +352,7 @@ function setupSheet() {
       return `<div class="sheet-group"><h3>${String(ci + 1).padStart(2, '0')} · ${esc(ch.titulo)} <i>${total} itens</i></h3><div class="sheet-grid">${secs
         .map((s) => `<button data-s="s-${slug(s.titulo)}">${esc(s.titulo)}<small>${s.itens.length} ${s.itens.length === 1 ? 'item' : 'itens'}</small></button>`)
         .join('')}</div></div>`
-    }).join('')
+    }).join('') + payShort
   const close = () => { sheet.hidden = true; document.body.style.overflow = '' }
   $('menuBtn').onclick = () => { sheet.hidden = false; document.body.style.overflow = 'hidden'; body.scrollTop = 0 }
   sheet.onclick = (e) => {
@@ -330,6 +360,7 @@ function setupSheet() {
     if (t.closest('[data-close]')) return close()
     const b = t.closest('button')
     if (!b) return
+    if (b.dataset.info !== undefined) { close(); goTo($('info')); return }
     if (b.dataset.today !== undefined) { close(); goTo($('prato-do-dia'), 'center'); return }
     if (b.dataset.s) { close(); goTo(document.getElementById(b.dataset.s)) }
   }

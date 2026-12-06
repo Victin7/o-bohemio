@@ -191,7 +191,7 @@ body.scrolled .dock { transform: translate(-50%, 0); }
 .dock svg { font-size: 18px; color: var(--gold); }
 .dock .call { color: #2a1205; background: linear-gradient(135deg, var(--gold-2), var(--gold) 45%, #b9832f); }
 .dock .call svg { color: #2a1205; }
-body.scrolled .foot { padding-bottom: 110px; }
+body.scrolled .foot { padding-bottom: 130px; }
 
 /* ---------- índice (folha que sobe) ---------- */
 .sheet { position: fixed; inset: 0; z-index: 26; }
@@ -316,3 +316,34 @@ body.ready .addr { transition-delay: 2.1s; }
 .today { border-color: rgba(231, 189, 106, 0.5); background: linear-gradient(135deg, rgba(192, 38, 29, 0.55), rgba(20, 10, 7, 0.7)); box-shadow: 0 8px 26px rgba(192, 38, 29, 0.3); }
 .today b { color: #fff; background: var(--red); padding: 1px 9px; border-radius: 999px; }
 .foot .resv { font-size: 13px; color: var(--muted); margin: -12px 0 24px; }
+
+/* ---------- informações da casa ---------- */
+.info { max-width: 1080px; margin: 0 auto 46px; text-align: left; }
+.info-kicker { text-align: center; font: 400 15px var(--display); letter-spacing: 0.3em; color: var(--gold); margin-bottom: 18px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.tile { position: relative; display: block; padding: 20px 18px 18px; border-radius: 20px; background: linear-gradient(160deg, rgba(231, 189, 106, 0.09), rgba(255, 255, 255, 0.02) 50%), rgba(22, 11, 8, 0.85); border: 1px solid rgba(231, 189, 106, 0.18); box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); color: var(--cream); }
+a.tile:active { transform: scale(0.99); }
+.tile-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 21px; color: #2a1205; background: linear-gradient(135deg, var(--gold-2), var(--gold) 50%, #b9832f); box-shadow: 0 8px 20px rgba(231, 189, 106, 0.25); margin-bottom: 12px; }
+.tile h4 { font: 400 22px var(--display); letter-spacing: 0.1em; color: var(--gold-2); margin-bottom: 8px; }
+.tile p { font-size: 14px; color: #e6d6c5; }
+.tile .big { font: 400 30px var(--display); letter-spacing: 0.04em; color: var(--cream); margin-bottom: 2px; }
+.tile-go { display: inline-block; margin-top: 10px; font-weight: 700; font-size: 14px; color: var(--gold); }
+.tile-status { display: flex; align-items: center; gap: 8px; font-weight: 650; margin-bottom: 6px; }
+.tile-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.tile-status i.on { background: #4cd07d; }
+.tile .hours { list-style: none; font-size: 14px; color: #e6d6c5; line-height: 1.75; margin: 0; }
+.tile .hours .off { color: var(--muted); }
+.tile-resv { border-color: rgba(231, 189, 106, 0.45); background: radial-gradient(120% 90% at 100% 0%, rgba(192, 38, 29, 0.35), transparent 60%), rgba(22, 11, 8, 0.9); }
+.pay-label { display: flex; align-items: center; gap: 7px; margin: 4px 0 8px; font-size: 11.5px !important; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted) !important; }
+.pay-label svg { font-size: 14px; color: var(--gold); }
+.pay { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+.paycard { position: relative; display: inline-flex; align-items: center; height: 34px; padding: 0 12px 0 30px; border-radius: 8px; font-size: 13px; font-weight: 800; letter-spacing: 0.01em; color: #1b0d08; background: linear-gradient(135deg, #fbf3e4, #e9dcc5); box-shadow: inset 0 1px 0 #fff, 0 4px 10px rgba(0, 0, 0, 0.3); }
+.paycard::before { content: ''; position: absolute; left: 10px; top: 50%; width: 13px; height: 10px; margin-top: -5px; border-radius: 2px; background: linear-gradient(135deg, #f1d58a, #b8862f); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.paycard.vr { color: #fff; background: linear-gradient(135deg, #8a1f14, #5e0f0b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 10px rgba(0, 0, 0, 0.3); }
+.foot-logo { width: 120px; margin: 10px 0 14px; }
+/* atalho no índice */
+.sheet-info { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 14px 16px; margin-top: 4px; border-radius: 16px; background: rgba(255, 255, 255, 0.045); border: 1px solid rgba(231, 189, 106, 0.25); }
+.sheet-info svg { font-size: 22px; color: var(--gold); }
+.sheet-info span { flex: 1; display: flex; flex-direction: column; }
+.sheet-info b { font-size: 14.5px; }
+.sheet-info small { font-size: 12px; color: var(--muted); }
