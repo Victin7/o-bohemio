@@ -9,7 +9,7 @@ import { buildScene, stage, newRenderer, frameFor } from './engine'
 import { parseScene } from './types'
 import scenesRaw from './scenes.json'
 import { drawLogo, loadLogoFonts } from './logo'
-import { medallion, coffeeCup, beerMug, bokeh } from './objects'
+import { medallion, coffeeCup, beerMug, bokeh, halo } from './objects'
 
 /* ============================== dados ============================== */
 type Item = { nome: string; precos?: (number | null)[]; desc?: string; dia?: string; esgotado?: boolean }
@@ -41,6 +41,11 @@ const isMobile = () => innerWidth <= 860
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())
 const isToday = (dia: string) => norm(dia).includes(norm(weekday).replace('-feira', ''))
+const DAY_NAMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+const DAY_KEYS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado']
+/** Dias da semana (0–6) citados num texto como "Quarta-feira e sábado". */
+const daysOf = (dia: string) => DAY_KEYS.map((k, i) => (norm(dia).includes(k) ? i : -1)).filter((i) => i >= 0)
+const todayIdx = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date()))
 
 /* ============================== aberto agora? ============================== */
 function openStatus() {
@@ -94,13 +99,13 @@ function renderMenu() {
       let lastDay: string | null = null
       s.itens.forEach((it, ii) => {
         if (it.dia && it.dia !== lastDay) {
-          html += `</ul><p class="day">${esc(it.dia)}${isToday(it.dia) ? '<i>hoje</i>' : ''}</p>`
+          html += `</ul><p class="day${isToday(it.dia) ? ' is-today' : ''}">${esc(it.dia)}${isToday(it.dia) ? '<i>hoje</i>' : ''}</p>`
           const dn = data.notasDoDia?.[it.dia]
           if (dn) html += `<p class="day-note">${esc(dn)}</p>`
           html += '<ul class="items">'
           lastDay = it.dia
         }
-        html += `<li class="item${it.esgotado ? ' sold' : ''}" id="i-${si}-${ii}"><div class="row"><span class="name">${esc(it.nome)}</span><span class="dots"></span>${priceCells(s, it)}</div>${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ''}</li>`
+        html += `<li class="item${it.esgotado ? ' sold' : ''}${it.dia && isToday(it.dia) ? ' is-today' : ''}" id="i-${si}-${ii}"><div class="row"><span class="name">${esc(it.nome)}</span><span class="dots"></span>${priceCells(s, it)}</div>${it.desc ? `<p class="desc">${esc(it.desc)}</p>` : ''}</li>`
       })
       html += '</ul></article>'
     })
@@ -140,7 +145,56 @@ function renderIntro() {
     el.innerHTML = `<b>Hoje</b> ${hoje.map((h) => esc(h.nome)).join(' · ')}`
     el.hidden = false
     el.style.cursor = 'pointer'
-    el.onclick = () => openSearch({ quick: 'hoje' })
+    el.onclick = () => goTo($('prato-do-dia'), 'center')
+  }
+}
+
+
+/* ============================== destaque: prato do dia ============================== */
+function renderPratoDoDia() {
+  const pd = data.secoes.find((s) => /pratos? do dia/.test(norm(s.titulo)))
+  if (!pd) return
+  const byDay: Record<number, Item[]> = {}
+  pd.itens.forEach((it) => it.dia && daysOf(it.dia).forEach((d) => (byDay[d] ??= []).push(it)))
+  const days = [1, 2, 3, 4, 5, 6].filter((d) => byDay[d]?.length)
+  if (!days.length) return
+  const closedToday = !byDay[todayIdx]
+  let sel = closedToday ? days.find((d) => d > todayIdx) ?? days[0] : todayIdx
+  const cols = pd.colunas ?? []
+  const el = $('prato-do-dia')
+  el.hidden = false
+
+  const draw = () => {
+    const items = byDay[sel] ?? []
+    const isT = sel === todayIdx
+    const note = items.map((it) => data.notasDoDia?.[it.dia!]).find(Boolean) ?? pd.nota
+    const label = isT ? `Hoje · ${DAY_NAMES[sel]}` : closedToday && sel === days.find((d) => d > todayIdx) ? `Amanhã · ${DAY_NAMES[sel]}` : DAY_NAMES[sel]
+    el.innerHTML = `<div class="pdd-card">
+      <div class="pdd-top"><span class="pdd-badge${isT ? ' live' : ''}"><i></i>${esc(label)}</span>
+      ${closedToday && todayIdx === 0 ? '<span class="pdd-closed">Domingo estamos fechados</span>' : ''}</div>
+      <h2>Prato do dia</h2>
+      <div class="pdd-days" role="tablist" aria-label="Dias da semana">${days
+        .map((d) => `<button role="tab" aria-selected="${d === sel}" data-d="${d}" class="${d === sel ? 'on' : ''}${d === todayIdx ? ' today' : ''}">${DAY_NAMES[d].slice(0, 3)}</button>`)
+        .join('')}</div>
+      <ul class="pdd-list">${items
+        .map((it) => {
+          const ps = it.precos ?? []
+          const prices = it.esgotado
+            ? '<span class="pdd-sold">Esgotado hoje</span>'
+            : ps.map((v, i) => (v == null ? '' : `<span class="pdd-price">${ps.length > 1 && cols[i] ? `<small>${esc(cols[i])}</small>` : ''}<b><em>R$</em>${money(v)}</b></span>`)).join('')
+          return `<li class="${it.esgotado ? 'sold' : ''}"><h3>${esc(it.nome)}</h3>${it.desc ? `<p>${esc(it.desc)}</p>` : ''}<div class="pdd-prices">${prices}</div></li>`
+        })
+        .join('')}</ul>
+      ${note ? `<p class="pdd-note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 9.2 8.6 2 9.2l5.5 4.7L5.8 21 12 17.3 18.2 21l-1.7-7.1L22 9.2l-7.2-.6z"/></svg>${esc(note)}</p>` : ''}
+      <div class="pdd-cta"><a class="btn btn-gold" href="tel:${esc(R.telefoneLink)}">Pedir no delivery</a><a class="btn btn-line" href="#s-${slug(pd.titulo)}">Ver a semana toda</a></div>
+    </div>`
+  }
+  draw()
+  el.onclick = (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-d]')
+    if (b) { sel = +b.dataset.d!; draw(); el.querySelector('.pdd-card')!.classList.add('in') }
+    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('.pdd-cta .btn-line')
+    if (a) { e.preventDefault(); goTo(document.getElementById(`s-${slug(pd.titulo)}`)) }
   }
 }
 
@@ -278,7 +332,7 @@ function setupSheet() {
     if (t.closest('[data-close]')) return close()
     const b = t.closest('button')
     if (!b) return
-    if (b.dataset.today !== undefined) { close(); openSearch({ quick: 'hoje' }); return }
+    if (b.dataset.today !== undefined) { close(); goTo($('prato-do-dia'), 'center'); return }
     if (b.dataset.s) { close(); goTo(document.getElementById(b.dataset.s)) }
   }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') close() })
@@ -324,7 +378,7 @@ function setupSubnav() {
 /* ============================== revelar ao rolar ============================== */
 function setupReveal() {
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }), { rootMargin: '0px 0px -12% 0px' })
-  document.querySelectorAll('.chapter, .card').forEach((el) => io.observe(el))
+  document.querySelectorAll('.chapter, .card, .pdd-card').forEach((el) => io.observe(el))
 }
 
 /* ============================== palco 3D ============================== */
@@ -362,6 +416,10 @@ function build3D(faceCanvas: HTMLCanvasElement) {
   const medal = medallion(faceCanvas)
   const medalPivot = new THREE.Group()
   medalPivot.add(medal)
+  const glow = halo()
+  glow.scale.setScalar(4.2)
+  glow.position.z = -0.6
+  medalPivot.add(glow)
   medalPivot.position.set(0, 1.55, 0)
   scene3.add(medalPivot)
 
@@ -390,13 +448,16 @@ function build3D(faceCanvas: HTMLCanvasElement) {
   const dust = bokeh(isMobile() ? 120 : 220, V(SPACING * 6 + 10, 7, 9), V(SPACING * 2.5, 2.6, -2.5))
   scene3.add(dust.points)
 
-  return { renderer, scene3, cam, key: key!, sweep, medal, medalPivot, stations, dust }
+  return { renderer, scene3, cam, key: key!, sweep, medal, medalPivot, glow, stations, dust }
 }
 
 /* ---------- poses da câmera ---------- */
 function introPose(): Pose {
   const m = isMobile()
   return { pos: V(0, 1.75, m ? 11.2 : 8.4), look: V(0, m ? -0.65 : 0.35, 0) }
+}
+function featurePose(): Pose {
+  return isMobile() ? { pos: V(0, 1.6, 9), look: V(0, 1.5, 0) } : { pos: V(-1.3, 1.6, 8.6), look: V(-1.3, 1.55, 0) }
 }
 function heroPose(s: Station): Pose {
   const { c, r } = s
@@ -419,6 +480,11 @@ function buildKeys(stations: Station[]): Key[] {
     { y: 0, pose: introPose(), shade: 0, focus: -1 },
     { y: vh * 0.15, pose: introPose(), shade: 0, focus: -1 },
   ]
+  const f = document.getElementById('prato-do-dia')
+  if (f && !f.hidden) {
+    keys.push({ y: f.offsetTop - vh * 0.35, pose: featurePose(), shade: 1, focus: -1 })
+    keys.push({ y: f.offsetTop + f.offsetHeight - vh * 0.9, pose: featurePose(), shade: 1, focus: -1 })
+  }
   CHAPTERS.forEach((_, i) => {
     const ch = document.querySelector<HTMLElement>(`.chapter[data-ch="${i}"]`)!
     const list = document.querySelector<HTMLElement>(`.list[data-list="${i}"]`)!
@@ -454,6 +520,7 @@ function sample(keys: Key[], y: number) {
 async function main() {
   renderMenu()
   renderIntro()
+  renderPratoDoDia()
   setupSearch()
   setupSheet()
   const subnav = setupSubnav()
@@ -493,7 +560,7 @@ async function main() {
   onScroll()
 
   if (!s3) return
-  const { renderer, scene3, cam, key, sweep, medal, medalPivot, stations, dust } = s3
+  const { renderer, scene3, cam, key, sweep, medal, medalPivot, glow, stations, dust } = s3
 
   let keys = buildKeys(stations)
   const layout = () => {
@@ -556,7 +623,8 @@ async function main() {
     // Brilho que passa pelo medalhão a cada 6 s
     const sw = ((since + 4) % 6) / 6
     sweep.position.set(-3.2 + sw * 6.4, 2.6, 1.6)
-    sweep.intensity = since < 0.4 ? 0 : 22 * Math.sin(sw * Math.PI)
+    sweep.intensity = since < 0.4 ? 0 : 14 * Math.sin(sw * Math.PI)
+    ;(glow.material as THREE.MeshBasicMaterial).opacity = e * (0.75 + Math.sin(since * 1.3) * 0.12)
 
     // Luz principal acompanha a estação em foco
     const focusX = k.focus < 0 ? 0 : stations[k.focus].c.x

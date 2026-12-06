@@ -8,20 +8,50 @@ export function medallion(face: HTMLCanvasElement) {
   tex.center.set(0.5, 0.5)
   tex.rotation = Math.PI / 2
   const group = new THREE.Group()
-  const side = new THREE.MeshStandardMaterial({ color: '#7a1712', metalness: 0.6, roughness: 0.35 })
-  const faceMat = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.05, roughness: 0.5, envMapIntensity: 0.35 })
+  const side = new THREE.MeshStandardMaterial({ color: '#5e0f0b', metalness: 0.7, roughness: 0.3 })
+  // Face sem iluminação: o logo aparece com as cores reais (preto profundo, dourado e vermelho), sem "lavar" de luz
+  const faceMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })
   const coin = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.16, 128, 1), [side, faceMat, faceMat])
   coin.rotation.x = Math.PI / 2
   coin.castShadow = true
   group.add(coin)
-  const gold = new THREE.MeshStandardMaterial({ color: '#d9a441', metalness: 1, roughness: 0.22 })
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.045, 24, 160), gold)
+  const gold = new THREE.MeshStandardMaterial({ color: '#e3a92f', metalness: 1, roughness: 0.18 })
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.06, 32, 180), gold)
   rim.position.z = 0.085
   group.add(rim)
   const rimBack = rim.clone()
   rimBack.position.z = -0.085
   group.add(rimBack)
+  // Verniz por cima da face: só reflete o brilho que passa, sem clarear o logo
+  const gloss = new THREE.Mesh(
+    new THREE.CircleGeometry(0.985, 96),
+    new THREE.MeshPhysicalMaterial({ color: '#000', metalness: 0, roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.18, depthWrite: false }),
+  )
+  gloss.position.z = 0.0815
+  group.add(gloss)
   return group
+}
+
+/** Halo quente atrás do medalhão, para destacar o logo do fundo. */
+export function halo() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 256
+  const g = c.getContext('2d')!
+  const grd = g.createRadialGradient(128, 128, 30, 128, 128, 128)
+  grd.addColorStop(0, 'rgba(255,190,90,0.85)')
+  grd.addColorStop(0.35, 'rgba(230,110,40,0.45)')
+  grd.addColorStop(0.7, 'rgba(160,30,20,0.15)')
+  grd.addColorStop(1, 'rgba(120,20,10,0)')
+  g.fillStyle = grd
+  g.fillRect(0, 0, 256, 256)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+  )
+  m.renderOrder = -1
+  return m
 }
 
 const lathe = (pts: [number, number][], seg = 96) =>
