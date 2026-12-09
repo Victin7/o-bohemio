@@ -34,9 +34,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #stage canvas { width: 100% !important; height: 100% !important; display: block; }
 .shade {
   position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--shade);
-  background: linear-gradient(90deg, rgba(10, 5, 3, 0.9) 0%, rgba(10, 5, 3, 0.7) 40%, rgba(10, 5, 3, 0) 60%);
+  background: linear-gradient(90deg, rgba(10, 5, 3, 0.9) 0%, rgba(10, 5, 3, 0.72) 48%, rgba(10, 5, 3, 0) 68%);
 }
-@media (max-width: 860px) { .shade { background: rgba(10, 5, 3, 0.78); } }
+@media (max-width: 1099px) { .shade { background: rgba(10, 5, 3, 0.76); } }
 .grain {
   position: fixed; inset: -50%; z-index: 30; pointer-events: none; opacity: 0.07;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -110,7 +110,8 @@ body.scrolled .topbar { transform: none; }
 
 .list { max-width: 1180px; margin: 0 auto; padding: 0 16px 18svh; }
 .cards { width: min(640px, 100%); display: grid; gap: 18px; }
-@media (max-width: 860px) { .intro { padding-bottom: 9svh; } .cards { margin: 0 auto; } .chapter { padding-bottom: 8svh; min-height: 88svh; } }
+@media (max-width: 1099px) { .cards { margin: 0 auto; } .pdd { justify-content: center; } }
+@media (max-width: 860px) { .intro { padding-bottom: 9svh; } .chapter { padding-bottom: 8svh; min-height: 88svh; } }
 
 .card {
   position: relative; padding: 26px 22px 18px; border-radius: 20px; background: var(--glass);
@@ -347,3 +348,22 @@ a.tile:active { transform: scale(0.99); }
 .sheet-info span { flex: 1; display: flex; flex-direction: column; }
 .sheet-info b { font-size: 14.5px; }
 .sheet-info small { font-size: 12px; color: var(--muted); }
+
+/* ---------- computador: cardápio ocupa a esquerda, objeto 3D à direita ---------- */
+@media (min-width: 1100px) {
+  .chapter, .list, .pdd { max-width: none; margin: 0; padding-left: max(28px, 5vw); padding-right: 28px; }
+  .cards { width: min(56vw, 1080px); }
+  .info { max-width: 1240px; }
+}
+@media (min-width: 1280px) {
+  .cards { display: block; columns: 2; column-gap: 18px; }
+  .cards .card { break-inside: avoid; margin-bottom: 18px; }
+}
+@media (min-width: 1700px) { .cards { width: min(54vw, 1200px); } .name { font-size: 16.5px; } }
+
+/* Pix */
+.pix { display: flex; align-items: center; gap: 12px; margin: 2px 0 14px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(135deg, rgba(50, 188, 173, 0.22), rgba(50, 188, 173, 0.08)); border: 1px solid rgba(50, 188, 173, 0.45); }
+.pix svg { font-size: 26px; color: #32bcad; }
+.pix span { display: flex; flex-direction: column; }
+.pix b { font-size: 16px; color: #fff; }
+.pix small { font-size: 12.5px; color: #cfe9e5; }

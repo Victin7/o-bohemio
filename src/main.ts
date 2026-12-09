@@ -35,6 +35,8 @@ const slug = (s: string) => norm(s).replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)
 const money = (v: number) => v.toFixed(2).replace('.', ',')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const isMobile = () => innerWidth <= 860
+/** Telas até tablet: cardápio centralizado e objeto 3D escurecido atrás (sem dividir a tela). */
+const isStacked = () => innerWidth < 1100
 
 const weekday = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())
 const isToday = (dia: string) => norm(dia).includes(norm(weekday).replace('-feira', ''))
@@ -196,18 +198,21 @@ function renderPratoDoDia() {
 }
 
 const VOUCHER = /ticket|sodexo|pluxee|vr|alelo|ben |vale/i
+const PIX = /^pix$/i
 const ICON = {
   clock: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/>',
   pin: '<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>',
   card: '<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16zm0-10H4V6h16z"/>',
   meal: '<path d="M11 9H9V2H7v7H5V2H3v7a4 4 0 0 0 3 3.9V22h2v-9.1A4 4 0 0 0 11 9V2H9zm5-3v8h2.5v8H21V2a5 5 0 0 0-5 4z"/>',
+  pix: '<path d="M12 1.6 7.4 6.2l2.2 2.2L12 6l2.4 2.4 2.2-2.2zM6.2 7.4 1.6 12l4.6 4.6 2.2-2.2L6 12l2.4-2.4zm11.6 0-2.2 2.2L18 12l-2.4 2.4 2.2 2.2 4.6-4.6zM12 9.8 9.8 12l2.2 2.2 2.2-2.2zm-2.4 5.8-2.2 2.2 4.6 4.6 4.6-4.6-2.2-2.2L12 18z"/>',
   phone: '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>',
 }
 const svg = (k: keyof typeof ICON) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`
 
 function renderFooter(logoUrl: string) {
   const ig = R.instagram ? `<a class="btn btn-line" href="https://instagram.com/${esc(R.instagram)}" target="_blank" rel="noopener">@${esc(R.instagram)}</a>` : ''
-  const cards = (R.cartoes ?? []).filter((c) => !VOUCHER.test(c))
+  const pix = (R.cartoes ?? []).some((c) => PIX.test(c))
+  const cards = (R.cartoes ?? []).filter((c) => !VOUCHER.test(c) && !PIX.test(c))
   const vouchers = (R.cartoes ?? []).filter((c) => VOUCHER.test(c))
   const st = openStatus()
   const tiles: string[] = []
@@ -217,6 +222,7 @@ function renderFooter(logoUrl: string) {
       <ul class="hours">${R.horarios.map((h) => `<li>${esc(h.texto)}</li>`).join('')}<li class="off">Domingo fechado</li></ul></article>`)
   if (R.cartoes?.length)
     tiles.push(`<article class="tile tile-pay"><div class="tile-ic">${svg('card')}</div><h4>Pagamento</h4>
+      ${pix ? `<div class="pix">${svg('pix')}<span><b>Pix</b><small>Pague na hora pelo celular</small></span></div>` : ''}
       ${cards.length ? `<p class="pay-label">${svg('card')}Crédito e débito</p><div class="pay">${cards.map((c) => `<span class="paycard">${esc(c)}</span>`).join('')}</div>` : ''}
       ${vouchers.length ? `<p class="pay-label">${svg('meal')}Vale-refeição</p><div class="pay">${vouchers.map((c) => `<span class="paycard vr">${esc(c)}</span>`).join('')}</div>` : ''}
     </article>`)
@@ -482,11 +488,14 @@ function build3D(faceCanvas: HTMLCanvasElement) {
 
 /* ---------- poses da câmera ---------- */
 function introPose(): Pose {
-  const m = isMobile()
-  return { pos: V(0, 1.75, m ? 11.2 : 8.4), look: V(0, m ? -0.65 : 0.35, 0) }
+  if (isMobile()) return { pos: V(0, 1.75, 11.2), look: V(0, -0.65, 0) }
+  // Em telas baixas (notebook, tablet deitado) afasta o medalhão para não cobrir o texto
+  const d = 8.4 * Math.max(1, 900 / innerHeight)
+  const half = d * Math.tan((16 * Math.PI) / 180)
+  return { pos: V(0, 1.75, d), look: V(0, 1.55 - half * 0.52, 0) }
 }
 function featurePose(): Pose {
-  return isMobile() ? { pos: V(0, 1.6, 9), look: V(0, 1.5, 0) } : { pos: V(-1.3, 1.6, 8.6), look: V(-1.3, 1.55, 0) }
+  return isMobile() ? { pos: V(0, 1.6, 9), look: V(0, 1.5, 0) } : isStacked() ? { pos: V(0, 1.6, 8.6), look: V(0, 1.55, 0) } : { pos: V(-1.3, 1.6, 8.6), look: V(-1.3, 1.55, 0) }
 }
 function heroPose(s: Station): Pose {
   const { c, r } = s
@@ -654,8 +663,8 @@ async function main() {
     shade += (k.shade - shade) * lerpK(5)
     shadeEl.style.setProperty('--shade', shade.toFixed(3))
     const w = innerWidth, h = innerHeight
-    if (isMobile()) cam.clearViewOffset()
-    else cam.setViewOffset(w, h, -w * 0.24 * ease(shade), 0, w, h)
+    if (isStacked()) cam.clearViewOffset()
+    else cam.setViewOffset(w, h, -w * 0.27 * ease(shade), 0, w, h)
 
     // Medalhão: gira entrando, depois balança com o ponteiro
     const intro = reduced ? 1 : Math.min(1, since / 2.4)

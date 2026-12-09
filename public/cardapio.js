@@ -24,6 +24,7 @@ window.CARDAPIO = {
       { "texto": "Sábado até às 18h", "dias": [6], "abre": "07:00", "fecha": "18:00" }
     ],
     "cartoes": [
+      "Pix",
       "Visa",
       "Mastercard",
       "American Express",
