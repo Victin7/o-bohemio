@@ -1,5 +1,4 @@
 # Gera os cartões de mesa com QR Code (A6, 4 por folha A4) e um QR avulso em PNG.
-# Uso: python3 tools/qr-mesas.py 20   (número de mesas). Precisa: pip install segno playwright
 import base64, io, segno, asyncio, sys
 from playwright.async_api import async_playwright
 BASE = 'https://o-bohemio.vercel.app/'
@@ -67,7 +66,8 @@ async def main():
     await pg.set_content(html([1,2,3,0])); await pg.evaluate('document.fonts.ready')
     await pg.set_viewport_size({'width':794,'height':1123}); await pg.screenshot(path='/tmp/qr-preview.png', full_page=True)
     await b.close()
-asyncio.run(main())
+if __name__ == '__main__':
+  asyncio.run(main())
 # QR avulso em alta resolução (para Instagram, balcão, porta)
-segno.make(BASE, error='h').save('/mnt/user-data/outputs/obohemio-qr.png', scale=40, border=4, dark='#120806')
-print('ok')
+if __name__ == '__main__': segno.make(BASE, error='h').save('/mnt/user-data/outputs/obohemio-qr.png', scale=40, border=4, dark='#120806')
+if __name__ == '__main__': print('ok')
