@@ -597,10 +597,24 @@ async function main() {
   const tabs = [...document.querySelectorAll<HTMLAnchorElement>('#tabs a')]
   const chapters = CHAPTERS.map((ch) => document.getElementById(slug(ch.grupo))!)
   let lastActive = -1
+  // Veio do QR Code da mesa (?mesa=7): barra e atalhos já visíveis + boas-vindas
+  const mesa = new URLSearchParams(location.search).get('mesa')
+  const fromTable = mesa !== null
+  if (fromTable) {
+    const t = document.createElement('div')
+    t.className = 'welcome'
+    t.innerHTML = `<span><b>Bem-vindo${mesa ? ` · Mesa ${esc(mesa.slice(0, 4))}` : ''}</b>Veja o cardápio por seção ou busque um prato.</span><button>Abrir cardápio</button>`
+    document.body.appendChild(t)
+    const hide = () => t.classList.add('out')
+    t.querySelector('button')!.onclick = () => { hide(); $('menuBtn').click() }
+    setTimeout(() => t.classList.add('in'), 900)
+    setTimeout(hide, 9000)
+    addEventListener('scroll', () => scrollY > 200 && hide(), { passive: true, once: true })
+  }
   let ticking = false
   const onScroll = () => {
     if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; subnav() }) }
-    document.body.classList.toggle('scrolled', scrollY > innerHeight * 0.6)
+    document.body.classList.toggle('scrolled', fromTable || scrollY > innerHeight * 0.6)
     let a = -1
     chapters.forEach((c, i) => { if (c.offsetTop - innerHeight * 0.4 <= scrollY) a = i })
     if (a !== lastActive) {

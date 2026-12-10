@@ -367,3 +367,12 @@ a.tile:active { transform: scale(0.99); }
 .pix span { display: flex; flex-direction: column; }
 .pix b { font-size: 16px; color: #fff; }
 .pix small { font-size: 12.5px; color: #cfe9e5; }
+
+/* boas-vindas de quem chega pelo QR da mesa */
+.welcome { position: fixed; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); z-index: 22; width: min(440px, calc(100% - 28px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 18px; background: rgba(24, 12, 8, 0.94); backdrop-filter: blur(14px); border: 1px solid rgba(231, 189, 106, 0.4); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55); transform: translate(-50%, 30px); opacity: 0; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s; pointer-events: none; }
+.welcome.in { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.welcome.out { transform: translate(-50%, 30px); opacity: 0; pointer-events: none; }
+.welcome span { flex: 1; display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.welcome b { font-size: 15px; color: var(--gold-2); }
+.welcome button { flex: none; padding: 10px 14px; border-radius: 999px; font-weight: 700; font-size: 13.5px; color: #2a1205; background: linear-gradient(135deg, var(--gold-2), var(--gold)); }
+@media (min-width: 861px) { .welcome { bottom: 96px; } }
